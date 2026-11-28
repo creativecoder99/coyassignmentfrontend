@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { motion, useMotionValue, useTransform, PanInfo } from 'framer-motion';
 import { MapPin, GraduationCap, Sparkles, Heart, X, Info } from 'lucide-react';
 import { Profile } from '../types';
@@ -9,10 +9,15 @@ interface SwipeCardProps {
   profile: Profile;
   onSwipe: (direction: 'like' | 'pass') => void;
   isFront: boolean;
+  onCardClick?: () => void;
 }
 
-export const SwipeCard: React.FC<SwipeCardProps> = ({ profile, onSwipe, isFront }) => {
-  const [showInfo, setShowInfo] = useState(false);
+export const SwipeCard: React.FC<SwipeCardProps> = ({ 
+  profile, 
+  onSwipe, 
+  isFront,
+  onCardClick 
+}) => {
   const x = useMotionValue(0);
 
   // Dynamic transforms based on drag displacement
@@ -27,6 +32,9 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({ profile, onSwipe, isFront 
       onSwipe('like');
     } else if (info.offset.x < -threshold) {
       onSwipe('pass');
+    } else if (Math.abs(info.offset.x) < 10 && Math.abs(info.offset.y) < 10) {
+      // If user tapped without dragging, open details
+      if (onCardClick) onCardClick();
     }
   };
 
@@ -41,6 +49,11 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({ profile, onSwipe, isFront 
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.8}
       onDragEnd={handleDragEnd}
+      onClick={() => {
+        if (isFront && onCardClick) {
+          onCardClick();
+        }
+      }}
       initial={{ scale: isFront ? 1 : 0.94, y: isFront ? 0 : 12, opacity: 1 }}
       animate={{ scale: isFront ? 1 : 0.94, y: isFront ? 0 : 12, opacity: 1 }}
       exit={{
@@ -49,7 +62,7 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({ profile, onSwipe, isFront 
         scale: 0.85,
         transition: { duration: 0.22 },
       }}
-      className="absolute inset-0 w-full h-full rounded-coy-card border-[2.5px] border-coy-ink bg-white shadow-coy-lg overflow-hidden select-none cursor-grab active:cursor-grabbing flex flex-col"
+      className="absolute inset-0 w-full h-full rounded-coy-card border-[2.5px] border-coy-ink bg-white shadow-coy-lg overflow-hidden select-none cursor-grab active:cursor-grabbing flex flex-col group"
     >
       {/* Visual Feedback Badges Overlay during Drag */}
       {isFront && (
@@ -76,7 +89,7 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({ profile, onSwipe, isFront 
         <img
           src={profile.photos[0] || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80'}
           alt={profile.name}
-          className="w-full h-full object-cover pointer-events-none"
+          className="w-full h-full object-cover pointer-events-none group-hover:scale-105 transition-transform duration-300"
         />
 
         {/* Gradient Scrim for readable text */}
@@ -99,15 +112,17 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({ profile, onSwipe, isFront 
           </div>
         </div>
 
-        {/* Info Toggle Button */}
+        {/* Info Indicator Button */}
         <button
           onClick={(e) => {
             e.stopPropagation();
-            setShowInfo(!showInfo);
+            if (onCardClick) onCardClick();
           }}
-          className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm border-2 border-coy-ink flex items-center justify-center text-coy-ink shadow-coy-sm hover:bg-white transition-all pointer-events-auto"
+          className="absolute top-4 right-4 z-20 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-sm border-2 border-coy-ink flex items-center gap-1 text-coy-ink shadow-coy-sm hover:bg-white transition-all pointer-events-auto"
+          title="Tap card to view full details"
         >
-          <Info className="w-4 h-4" />
+          <Info className="w-3.5 h-3.5" />
+          <span className="text-[10px] font-extrabold uppercase">Details</span>
         </button>
       </div>
 
@@ -133,9 +148,9 @@ export const SwipeCard: React.FC<SwipeCardProps> = ({ profile, onSwipe, isFront 
           </div>
         </div>
 
-        {/* Privacy Note Footer */}
+        {/* Tap to View Full Bio Tease Footer */}
         <div className="pt-2 border-t border-zinc-100 flex items-center justify-between text-[10px] text-coy-muted font-medium">
-          <span>Encrypted Zero-Knowledge Deck</span>
+          <span className="font-bold text-coy-pink underline">Tap card for full profile</span>
           <span className="font-bold text-coy-ink">Double-Blind</span>
         </div>
       </div>

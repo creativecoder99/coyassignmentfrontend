@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { SwipeCard } from './SwipeCard';
 import { ActionButtons } from './ActionButtons';
 import { EmptyDeck } from './EmptyDeck';
+import { ProfileDetailModal } from './ProfileDetailModal';
 import { Profile } from '../types';
 
 interface DiscoverViewProps {
@@ -20,6 +21,8 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   onReset,
   isLoading,
 }) => {
+  const [selectedDetailProfile, setSelectedDetailProfile] = useState<Profile | null>(null);
+
   const currentProfile = profiles[0];
   const nextProfile = profiles[1];
 
@@ -49,6 +52,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               profile={currentProfile}
               onSwipe={onSwipe}
               isFront={true}
+              onCardClick={() => setSelectedDetailProfile(currentProfile)}
             />
           )}
         </AnimatePresence>
@@ -63,9 +67,22 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           disabled={!currentProfile || isLoading}
         />
         <p className="text-center text-[10px] font-semibold text-coy-muted mt-1">
-          Drag card or use keyboard: <span className="font-bold text-coy-ink">&larr; Pass</span> / <span className="font-bold text-coy-pink">Like &rarr;</span>
+          Click card to view details &bull; Drag or keyboard: <span className="font-bold text-coy-ink">&larr; Pass</span> / <span className="font-bold text-coy-pink">Like &rarr;</span>
         </p>
       </div>
+
+      {/* Detailed Profile View Modal when Card is Clicked */}
+      <ProfileDetailModal
+        profile={selectedDetailProfile}
+        isOpen={!!selectedDetailProfile}
+        onClose={() => setSelectedDetailProfile(null)}
+        onLike={() => {
+          if (selectedDetailProfile) onSwipe('like');
+        }}
+        onPass={() => {
+          if (selectedDetailProfile) onSwipe('pass');
+        }}
+      />
     </div>
   );
 };

@@ -10,7 +10,7 @@ import { HomeView } from '@/components/HomeView';
 import { DiscoverView } from '@/components/DiscoverView';
 import { MatchesView } from '@/components/MatchesView';
 import { ChatsView } from '@/components/ChatsView';
-import { ProfileView } from '@/components/ProfileView';
+import { ProfileView, UserAccountData } from '@/components/ProfileView';
 import { MatchModal } from '@/components/MatchModal';
 import { AddCrushModal } from '@/components/AddCrushModal';
 import { ExtraSlotsModal } from '@/components/ExtraSlotsModal';
@@ -20,12 +20,19 @@ import { Eye, Layout, Compass, Heart, Share2, Sparkles } from 'lucide-react';
 
 export default function App() {
   // Navigation states: 'landing' | 'register' | 'login' | 'app'
-  const [currentView, setCurrentView] = useState<'landing' | 'register' | 'login' | 'app'>('app'); // Default to authenticated app
+  const [currentView, setCurrentView] = useState<'landing' | 'register' | 'login' | 'app'>('app');
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(true);
-  const [userData, setUserData] = useState<{ name: string; phone: string; email: string }>({
-    name: 'Anurag',
+  
+  // Account Holder Profile Details (Records card info shown across the app)
+  const [userData, setUserData] = useState<UserAccountData>({
+    name: 'Anurag Sharma',
+    age: 22,
     phone: '+1 (555) 382-9014',
     email: 'anurag@stanford.edu',
+    collegeOrCity: 'Stanford University',
+    bio: 'CS student exploring zero-knowledge cryptography, high-contrast neo-brutalist designs, and bouldering.',
+    photos: ['https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=400&q=80'],
+    interests: ['Cryptography', 'Design Systems', 'Bouldering', 'Pour Over Coffee'],
   });
 
   // Tab Routing inside logged-in app: 'home' | 'discover' | 'matches' | 'chats' | 'profile'
@@ -226,7 +233,12 @@ export default function App() {
         {currentView === 'register' && (
           <FullRegisterPage
             onRegisterSuccess={(user) => {
-              setUserData(user);
+              setUserData((prev) => ({
+                ...prev,
+                name: user.name,
+                phone: user.phone,
+                email: user.email,
+              }));
               setIsLoggedIn(true);
               setCurrentView('app');
               setActiveTab('home');
@@ -303,6 +315,7 @@ export default function App() {
               {activeTab === 'profile' && (
                 <ProfileView
                   user={userData}
+                  onUpdateUser={(updated) => setUserData(updated)}
                   matchCount={matches.length}
                   crushCount={crushList.length}
                   onOpenExtraSlots={() => setExtraSlotsOpen(true)}
