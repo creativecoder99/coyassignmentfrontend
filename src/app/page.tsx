@@ -16,7 +16,6 @@ import { AddCrushModal } from '@/components/AddCrushModal';
 import { ExtraSlotsModal } from '@/components/ExtraSlotsModal';
 import { Profile, MatchRecord } from '@/types';
 import { fetchFeed, sendSwipe, fetchMatches, resetDemo } from '@/services/api';
-import { Eye, Layout, Compass, Heart, Share2, Sparkles } from 'lucide-react';
 
 export default function App() {
   // Navigation states: 'landing' | 'register' | 'login' | 'app'
@@ -48,7 +47,6 @@ export default function App() {
   const [latestMatchProfile, setLatestMatchProfile] = useState<Profile | null>(null);
   const [addCrushOpen, setAddCrushOpen] = useState<boolean>(false);
   const [extraSlotsOpen, setExtraSlotsOpen] = useState<boolean>(false);
-  const [referenceDrawerOpen, setReferenceDrawerOpen] = useState<boolean>(false);
 
   // User's secret nominated crushes
   const [crushList, setCrushList] = useState<Array<{ name: string; contact: string; status: 'matched' | 'pending'; note?: string }>>([
@@ -138,18 +136,6 @@ export default function App() {
     ]);
   };
 
-  const referenceScreenshots = [
-    { title: '1. Landing Page (Hero & Values)', file: 'Screenshot 2026-11-28 152225.png' },
-    { title: '2. Login Page (Phone Input)', file: 'Screenshot 2026-11-28 152248.png' },
-    { title: '3. OTP Verification Screen', file: 'Screenshot 2026-11-28 152310.png' },
-    { title: '4. Email Verification Screen', file: 'Screenshot 2026-11-28 152326.png' },
-    { title: '5. Secret Slots Dashboard', file: 'Screenshot 2026-11-28 152343.png' },
-    { title: '6. Add a Crush Form Flow', file: 'Screenshot 2026-11-28 152402.png' },
-    { title: '7. Invite Link Share Screen', file: 'Screenshot 2026-11-28 152455.png' },
-    { title: '8. Extra-Slots Upsell Screen', file: 'Screenshot 2026-11-28 152510.png' },
-    { title: '9. Discovery / Matches Feed', file: 'Screenshot 2026-11-28 152530.png' },
-  ];
-
   return (
     <div className="min-h-screen flex flex-col justify-between bg-[#F6F4FA]">
       {/* Top Demo Bar for Reviewers & Evaluators */}
@@ -201,15 +187,6 @@ export default function App() {
             }`}
           >
             In-App Demo ⚡
-          </button>
-
-          {/* Reference Screenshots Compare Drawer Toggle */}
-          <button
-            onClick={() => setReferenceDrawerOpen(!referenceDrawerOpen)}
-            className="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-coy-lavender text-coy-ink hover:bg-white transition-colors flex items-center gap-1 ml-1"
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Reference Compare</span>
           </button>
         </div>
       </div>
@@ -360,40 +337,6 @@ export default function App() {
           </div>
         )}
       </div>
-
-      {/* REFERENCE SCREENSHOTS COMPARISON DRAWER */}
-      {referenceDrawerOpen && (
-        <div className="fixed inset-y-0 right-0 w-full sm:w-[480px] bg-white border-l-[3px] border-coy-ink shadow-[-10px_0px_0px_0px_#15121D] z-50 flex flex-col overflow-hidden select-none">
-          <div className="p-4 border-b-2 border-coy-ink bg-[#F6F4FA] flex items-center justify-between">
-            <div>
-              <h3 className="font-black text-sm text-coy-ink">Reference Screenshots</h3>
-              <p className="text-[10px] text-coy-muted font-bold">From your reference screenshots folder</p>
-            </div>
-            <button
-              onClick={() => setReferenceDrawerOpen(false)}
-              className="w-8 h-8 rounded-full border-2 border-coy-ink bg-white font-black text-xs"
-            >
-              &times;
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {referenceScreenshots.map((item, idx) => (
-              <div key={idx} className="p-3 rounded-2xl border-2 border-coy-ink bg-[#F6F4FA] shadow-coy-sm">
-                <p className="font-extrabold text-xs text-coy-ink mb-2">{item.title}</p>
-                <div className="rounded-xl border border-coy-ink overflow-hidden bg-zinc-900">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/reference/${item.file}`}
-                    alt={item.title}
-                    className="w-full h-auto object-cover"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
