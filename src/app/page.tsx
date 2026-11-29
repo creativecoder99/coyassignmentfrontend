@@ -14,15 +14,17 @@ import { ProfileView, UserAccountData } from '@/components/ProfileView';
 import { MatchModal } from '@/components/MatchModal';
 import { AddCrushModal } from '@/components/AddCrushModal';
 import { ExtraSlotsModal } from '@/components/ExtraSlotsModal';
-import { Profile, MatchRecord } from '@/types';
-import { fetchFeed, sendSwipe, fetchMatches, resetDemo } from '@/services/api';
+import { CirclesDirectoryModal } from '@/components/CirclesDirectoryModal';
+import { ExpiryReminderModal } from '@/components/ExpiryReminderModal';
+import { Profile, MatchRecord, Nomination } from '@/types';
+import { fetchFeed, sendSwipe, fetchMatches, resetDemo, fetchNominations, createNomination } from '@/services/api';
 
 export default function App() {
   // Navigation states: 'landing' | 'register' | 'login' | 'app'
   const [currentView, setCurrentView] = useState<'landing' | 'register' | 'login' | 'app'>('app');
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(true);
   
-  // Account Holder Profile Details (Records card info shown across the app)
+  // Account Holder Profile Details
   const [userData, setUserData] = useState<UserAccountData>({
     name: 'Anurag Sharma',
     age: 22,
@@ -35,11 +37,14 @@ export default function App() {
   });
 
   // Tab Routing inside logged-in app: 'home' | 'discover' | 'matches' | 'chats' | 'profile'
-  const [activeTab, setActiveTab] = useState<'home' | 'discover' | 'matches' | 'chats' | 'profile'>('discover');
+  const [activeTab, setActiveTab] = useState<'home' | 'discover' | 'matches' | 'chats' | 'profile'>('home');
 
   // Data states
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [matches, setMatches] = useState<MatchRecord[]>([]);
+  const [nominations, setNominations] = useState<Nomination[]>([]);
+  const [availableSlots, setAvailableSlots] = useState<number>(3);
+  const [usedSlots, setUsedSlots] = useState<number>(2);
   const [loading, setLoading] = useState<boolean>(true);
 
   // Modals
@@ -47,23 +52,23 @@ export default function App() {
   const [latestMatchProfile, setLatestMatchProfile] = useState<Profile | null>(null);
   const [addCrushOpen, setAddCrushOpen] = useState<boolean>(false);
   const [extraSlotsOpen, setExtraSlotsOpen] = useState<boolean>(false);
+  const [circlesOpen, setCirclesOpen] = useState<boolean>(false);
+  const [selectedExpiryNom, setSelectedExpiryNom] = useState<Nomination | null>(null);
 
-  // User's secret nominated crushes
-  const [crushList, setCrushList] = useState<Array<{ name: string; contact: string; status: 'matched' | 'pending'; note?: string }>>([
-    { name: 'Rhea Sharma', contact: 'rhea@stanford.edu', status: 'matched', note: 'Architecture courtyard' },
-    { name: 'Ananya Iyer', contact: '+1 (555) 849-2041', status: 'pending', note: 'NYU Stern library' },
-  ]);
-
-  // Load feed and existing matches
+  // Load feed, matches, and nominations lifecycle
   const loadInitialData = useCallback(async () => {
     try {
       setLoading(true);
-      const [feedData, matchesData] = await Promise.all([
+      const [feedData, matchesData, nomData] = await Promise.all([
         fetchFeed(),
         fetchMatches(),
+        fetchNominations(),
       ]);
       setProfiles(feedData);
       setMatches(matchesData);
+      setNominations(nomData.nominations);
+      setAvailableSlots(nomData.availableSlots);
+      setUsedSlots(nomData.usedSlots);
     } catch (err) {
       console.error('Data load error:', err);
     } finally {
@@ -99,7 +104,7 @@ export default function App() {
   // Keyboard navigation support
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (currentView !== 'app' || activeTab !== 'discover' || matchModalOpen || addCrushOpen || extraSlotsOpen) return;
+      if (currentView !== 'app' || activeTab !== 'discover' || matchModalOpen || addCrushOpen || extraSlotsOpen || circlesOpen || selectedExpiryNom) return;
       if (e.key === 'ArrowLeft') {
         handleSwipe('pass');
       } else if (e.key === 'ArrowRight') {
@@ -109,7 +114,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentView, activeTab, matchModalOpen, addCrushOpen, extraSlotsOpen, profiles]);
+  }, [currentView, activeTab, matchModalOpen, addCrushOpen, extraSlotsOpen, circlesOpen, selectedExpiryNom, profiles]);
 
   // Handle Demo Reset
   const handleReset = async () => {
@@ -124,16 +129,17 @@ export default function App() {
     }
   };
 
-  const handleAddCrush = (newCrush: { name: string; contact: string; note: string }) => {
-    setCrushList((prev) => [
-      ...prev,
-      {
+  const handleAddCrush = async (newCrush: { name: string; contact: string; note: string }) => {
+    try {
+      await createNomination({
         name: newCrush.name,
         contact: newCrush.contact,
-        status: 'pending',
-        note: newCrush.note || 'Secret direct nomination',
-      },
-    ]);
+        note: newCrush.note,
+      });
+      await loadInitialData();
+    } catch (e: any) {
+      alert(e.message || 'Failed to nominate crush');
+    }
   };
 
   return (
@@ -142,7 +148,7 @@ export default function App() {
       <div className="bg-[#15121D] text-white px-4 py-2 flex flex-wrap items-center justify-between text-xs font-bold border-b border-zinc-800 z-50">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-zinc-300">Coy Assignment Interactive Demo:</span>
+          <span className="text-zinc-300">Coy Platform Demo:</span>
           <span className="text-coy-pink">
             {currentView === 'landing' && 'Landing Page View'}
             {currentView === 'register' && 'Full Registration Page (3 Steps)'}
@@ -180,7 +186,7 @@ export default function App() {
             onClick={() => {
               setIsLoggedIn(true);
               setCurrentView('app');
-              setActiveTab('discover');
+              setActiveTab('home');
             }}
             className={`px-2.5 py-1 rounded-md text-[11px] font-extrabold transition-colors ${
               currentView === 'app' ? 'bg-coy-mint text-coy-ink' : 'bg-zinc-800 text-zinc-300 hover:text-white'
@@ -193,7 +199,6 @@ export default function App() {
 
       {/* VIEWPORT CONTAINER */}
       <div className="flex-1 flex flex-col items-center justify-center">
-        {/* Full Desktop Landing Page */}
         {currentView === 'landing' && (
           <FullLandingPage
             onGoToRegister={() => setCurrentView('register')}
@@ -206,7 +211,6 @@ export default function App() {
           />
         )}
 
-        {/* Full Desktop / Mobile Registration Page */}
         {currentView === 'register' && (
           <FullRegisterPage
             onRegisterSuccess={(user) => {
@@ -225,7 +229,6 @@ export default function App() {
           />
         )}
 
-        {/* Full Desktop / Mobile Login Page */}
         {currentView === 'login' && (
           <FullLoginPage
             onLoginSuccess={(phone) => {
@@ -239,10 +242,8 @@ export default function App() {
           />
         )}
 
-        {/* Mobile / Desktop App Device Frame for Authenticated User */}
         {currentView === 'app' && (
           <div className="w-full max-w-[430px] h-[92vh] sm:h-[880px] my-auto bg-[#F6F4FA] sm:rounded-[36px] sm:border-[3.5px] sm:border-[#15121D] sm:shadow-[8px_8px_0px_0px_#15121D] flex flex-col overflow-hidden relative">
-            {/* Authenticated Brand Header */}
             <Header
               matchCount={matches.length}
               onOpenMatches={() => setActiveTab('matches')}
@@ -262,7 +263,11 @@ export default function App() {
                   onGoToDiscover={() => setActiveTab('discover')}
                   onOpenAddCrush={() => setAddCrushOpen(true)}
                   onOpenExtraSlots={() => setExtraSlotsOpen(true)}
-                  crushList={crushList}
+                  onOpenCircles={() => setCirclesOpen(true)}
+                  onOpenExpiryReminder={(nom) => setSelectedExpiryNom(nom)}
+                  nominations={nominations}
+                  availableSlots={availableSlots}
+                  usedSlots={usedSlots}
                 />
               )}
 
@@ -294,7 +299,7 @@ export default function App() {
                   user={userData}
                   onUpdateUser={(updated) => setUserData(updated)}
                   matchCount={matches.length}
-                  crushCount={crushList.length}
+                  crushCount={usedSlots}
                   onOpenExtraSlots={() => setExtraSlotsOpen(true)}
                   onLogout={() => {
                     setIsLoggedIn(false);
@@ -304,14 +309,12 @@ export default function App() {
               )}
             </div>
 
-            {/* Bottom Tab Navigation Bar with all 5 sections */}
             <TabNavigation
               activeTab={activeTab}
               onTabChange={setActiveTab}
               matchCount={matches.length}
             />
 
-            {/* Mutual Match Celebration Modal */}
             <MatchModal
               isOpen={matchModalOpen}
               onClose={() => setMatchModalOpen(false)}
@@ -322,17 +325,32 @@ export default function App() {
               }}
             />
 
-            {/* Add Crush Modal (From Part A Requirements) */}
             <AddCrushModal
               isOpen={addCrushOpen}
               onClose={() => setAddCrushOpen(false)}
               onAddSuccess={handleAddCrush}
+              onOpenCircles={() => setCirclesOpen(true)}
             />
 
-            {/* Extra Slots Monetization Screen (From Part A Requirements) */}
             <ExtraSlotsModal
               isOpen={extraSlotsOpen}
               onClose={() => setExtraSlotsOpen(false)}
+            />
+
+            {/* Feature 1: Verified Campus & Workplace Circles Modal */}
+            <CirclesDirectoryModal
+              isOpen={circlesOpen}
+              onClose={() => setCirclesOpen(false)}
+              onNominated={loadInitialData}
+              availableSlots={availableSlots}
+            />
+
+            {/* Feature 2: Private Expiry Reminder Modal */}
+            <ExpiryReminderModal
+              nomination={selectedExpiryNom}
+              isOpen={!!selectedExpiryNom}
+              onClose={() => setSelectedExpiryNom(null)}
+              onActionComplete={loadInitialData}
             />
           </div>
         )}
